@@ -17,8 +17,8 @@ class Fish{
     perceptionRadius = 100;
     alignmentWeight = 0.8;
     cohesionWeight = 0.2;
-    separationRadius = 25;
-    separationWeight = 1;
+    separationRadius = 35;
+    separationWeight = 1.5;
 
     public draw(context : CanvasRenderingContext2D) {
         context.save();
@@ -103,8 +103,19 @@ function App(){
             let avgX = 0;
             let nearbyFish = 0;
             let avgY = 0;
+            let sepX = 0;
+            let sepY = 0;
+            let sepFish = 0;
+            let centerHeadingY = 0;
+            let centerHeadingX = 0;
             for (let fi = 0; fi < school.length; fi++) {
                 const distToFish = Math.sqrt(Math.pow((school[fi].x - curFish.x),2) + Math.pow((school[fi].y - curFish.y),2));
+                if(distToFish <= curFish.separationRadius && distToFish > 0){
+                    let weight = (curFish.separationRadius - distToFish) / curFish.separationRadius;
+                    sepX +=  ((curFish.x - school[fi].x) / distToFish) * weight;
+                    sepY += ((curFish.y - school[fi].y) / distToFish) * weight;
+                    sepFish ++;
+                }
                 if ( distToFish <= curFish.perceptionRadius){
                     avgX += Math.cos(school[fi].heading);
                     totalX += school[fi].x;
@@ -113,23 +124,28 @@ function App(){
                     nearbyFish ++;
                 }
             }
+            
+            let sepVec = Math.sqrt(Math.pow(sepX,2) + Math.pow(sepY,2));
+            if(sepVec > 0){
+                sepX = (sepX / sepVec) * curFish.separationWeight;
+                sepY = (sepY / sepVec) * curFish.separationWeight;
+            }
             if(nearbyFish > 0){
-                avgX = avgX / nearbyFish;
+                avgX = (avgX / nearbyFish) * curFish.alignmentWeight;
                 totalX = totalX / nearbyFish;
-                avgY = avgY / nearbyFish;
+                avgY = (avgY / nearbyFish) * curFish.alignmentWeight;
                 totalY = totalY / nearbyFish;
-                let centerHeadingX = totalX - curFish.x;
-                let centerHeadingY = totalY - curFish.y;
-                const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2))
-                if(distToCenter > 0){
-                    centerHeadingX = centerHeadingX / distToCenter;
-                    centerHeadingY = centerHeadingY / distToCenter;
-                    curFish.targetHeading = Math.atan2(avgY * curFish.alignmentWeight + 
-                        centerHeadingY * curFish.cohesionWeight,avgX * curFish.alignmentWeight + centerHeadingX * curFish.cohesionWeight);
-                }
-                else{
-                    curFish.targetHeading = Math.atan2(avgY,avgX); 
-                }
+                centerHeadingX = totalX - curFish.x;
+                centerHeadingY = totalY - curFish.y;
+
+            }
+            const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2))
+            if(distToCenter > 0){
+                centerHeadingX = (centerHeadingX / distToCenter) * curFish.cohesionWeight;
+                centerHeadingY = (centerHeadingY / distToCenter) * curFish.cohesionWeight;
+            }
+            if((avgY + centerHeadingY + sepY) != 0 || (avgX + centerHeadingX + sepX) != 0){
+                curFish.targetHeading = Math.atan2(avgY + centerHeadingY + sepY,avgX + centerHeadingX + sepX);
             }
         }
         school.forEach((fish : Fish) => {
