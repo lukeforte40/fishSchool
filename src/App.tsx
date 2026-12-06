@@ -2,8 +2,8 @@ import './App.css';
 import React, { useEffect, useRef } from 'react';
 
 class Fish{
-    x = 40;
-    y = 40;
+    x = 0;
+    y = 0;
     vx = 5;
     vy = 5;
     speed = 5;
@@ -52,17 +52,36 @@ class Fish{
         }
         this.turnTimer -= 1;
     }
+    constructor(canvas : HTMLCanvasElement){
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+    }
 }
 
 
 function App(){
+    const SchoolSize = 50;
+    let School : Fish[] = [];
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const ani = useRef<number>(0);
      
-    function resizeCanvas(context : CanvasRenderingContext2D, fish : Fish, canvasRef : HTMLCanvasElement){
+    function resizeCanvas(context : CanvasRenderingContext2D, school : Fish[], canvasRef : HTMLCanvasElement){
         canvasRef.width = window.innerWidth;
         canvasRef.height = window.innerHeight;
-        fish.draw(context);
+        school.forEach((fish : Fish) => {
+            if (fish.x > canvasRef.width - fish.size / 2) {
+                fish.x = canvasRef.width - fish.size/ 2;
+            }
+            if (fish.x <= fish.size / 2) {
+                fish.x = fish.size / 2;
+            }
+            if (fish.y > canvasRef.height - fish.size / 2) {
+                fish.y= canvasRef.height - fish.size / 2;
+            }
+            if (fish.y <= fish.size / 2) {
+                fish.y = fish.size / 2;
+            }
+        });
     }
 
     function moveFish(fish : Fish, context : CanvasRenderingContext2D){
@@ -70,10 +89,12 @@ function App(){
         fish.draw(context);
     }
 
-    function animate(fish : Fish, context : CanvasRenderingContext2D){
+    function animate(school : Fish[], context : CanvasRenderingContext2D){
         context.clearRect(0,0,context.canvas.width,context.canvas.height);
-        moveFish(fish,context);
-        ani.current = requestAnimationFrame(() => animate(fish,context));
+        school.forEach((fish: Fish) => {
+            moveFish(fish,context);
+        });
+        ani.current = requestAnimationFrame(() => animate(school,context));
     }
 
     useEffect(() => {
@@ -82,17 +103,20 @@ function App(){
         }
         const ref = canvasRef.current;
         const canvasContext: CanvasRenderingContext2D | null = ref.getContext('2d');
-        const fish = new Fish();
+
         if(canvasContext == null){
             return;
         }
+        for (let index = 0; index < SchoolSize; index++) {
+            School.push(new Fish(ref));            
+        }        
         const context = canvasContext;
         function handleResize(){
-            resizeCanvas(context, fish, ref);
+            resizeCanvas(context, School, ref);
         }
         window.addEventListener('resize', handleResize);
         handleResize();
-        ani.current = requestAnimationFrame(() => animate(fish,context));
+        ani.current = requestAnimationFrame(() => animate(School,context));
         return(() =>{
             window.removeEventListener('resize', handleResize);
             cancelAnimationFrame(ani.current);
