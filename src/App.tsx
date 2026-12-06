@@ -5,50 +5,83 @@ function App(){
     class Fish{
         x = 40;
         y = 40;
-        vx = 0;
-        vy = 0;
+        vx = 5;
+        vy = 5;
         speed = 0;
         size = 15;
         phase = 0;
         color = '#ff0000';
 
         public draw(context : CanvasRenderingContext2D) {
+            context.save();
+            context.translate(this.x,this.y);
+            context.rotate(Math.atan2(this.vy,this.vx));
             context.fillStyle = this.color;
             context.beginPath();
-            context.moveTo(this.x + this.size / 2, this.y);
-            context.lineTo(this.x - this.size / 2, this.y + this.size / 2);
-            context.lineTo(this.x - this.size / 2, this.y - this.size / 2);
+            context.moveTo(this.size / 2, 0);
+            context.lineTo(-this.size / 2, this.size / 2);
+            context.lineTo(- this.size / 2, - this.size / 2);
             context.closePath()
             context.fill();
+            context.restore();
+        }
+        public move(canvas : HTMLCanvasElement){
+            this.x = this.x + this.vx;
+            this.y = this.y + this.vy;
+            if(this.x > canvas.width + this.size / 2){
+                this.x = 0;
+            }
+            if(this.x < 0 - this.size / 2){
+                this.x = canvas.width;
+            }
+            if(this.y > canvas.height + this.size / 2){
+                this.y = 0;
+            }
+            if(this.y < 0 - this.size / 2){
+                this.y = canvas.height;
+            }
         }
     }
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const ani = useRef<number>(0);
      
-    function resizeCanvas(context : CanvasRenderingContext2D, fish : Fish){
-        if(canvasRef.current != null){
-            canvasRef.current.width = window.innerWidth;
-            canvasRef.current.height = window.innerHeight;
-            if(context != null){
-                fish.draw(context);
-            }
+    function resizeCanvas(context : CanvasRenderingContext2D, fish : Fish, canvasRef : HTMLCanvasElement){
+        canvasRef.width = window.innerWidth;
+        canvasRef.height = window.innerHeight;
+        fish.draw(context);
+    }
 
-        }
+    function moveFish(fish : Fish, context : CanvasRenderingContext2D){
+        fish.move(context.canvas);
+        fish.draw(context);
+    }
+
+    function animate(fish : Fish, context : CanvasRenderingContext2D){
+        context.clearRect(0,0,context.canvas.width,context.canvas.height);
+        moveFish(fish,context);
+        ani.current = requestAnimationFrame(() => animate(fish,context));
     }
 
     useEffect(() => {
+        if(canvasRef.current == null){
+            return;
+        }
+        const ref = canvasRef.current;
+        const canvasContext: CanvasRenderingContext2D | null = ref.getContext('2d');
+        const fish = new Fish();
+        if(canvasContext == null){
+            return;
+        }
+        const context = canvasContext;
         function handleResize(){
-            if(canvasContext != null){
-                resizeCanvas(canvasContext, fish);
-            }
+            resizeCanvas(context, fish, ref);
         }
-        if(canvasRef.current != null){
-            var canvasContext: CanvasRenderingContext2D | null = canvasRef.current.getContext('2d');
-            var fish = new Fish();
-            window.addEventListener('resize', handleResize);
-            handleResize();
-        }
+        window.addEventListener('resize', handleResize);
+        handleResize();
+        ani.current = requestAnimationFrame(() => animate(fish,context));
         return(() =>{
             window.removeEventListener('resize', handleResize);
+            cancelAnimationFrame(ani.current);
         })
     }, []);
 
