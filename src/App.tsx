@@ -14,7 +14,11 @@ class Fish{
     color = '#ff0000';
     targetHeading = this.heading;
     turnTimer = 120;
-    neighbor: Fish | null = null;
+    perceptionRadius = 100;
+    alignmentWeight = 0.8;
+    cohesionWeight = 0.2;
+    separationRadius = 25;
+    separationWeight = 1;
 
     public draw(context : CanvasRenderingContext2D) {
         context.save();
@@ -33,9 +37,6 @@ class Fish{
         if (this.turnTimer <= 0) {
             this.targetHeading = Math.random() * Math.PI * 2;
             this.turnTimer = (Math.random() * 120) + 60;
-        }
-        if (this.neighbor != null) {
-            this.targetHeading = this.neighbor.heading;
         }
         let difference = this.targetHeading - this.heading;
         difference = ((difference + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
@@ -97,22 +98,39 @@ function App(){
         context.clearRect(0,0,context.canvas.width,context.canvas.height);
         for (let f = 0; f < school.length; f++) {
             const curFish = school[f];
-            let nearestFish: Fish | null = null;
+            let totalX = 0;
+            let totalY = 0;
+            let avgX = 0;
+            let nearbyFish = 0;
+            let avgY = 0;
             for (let fi = 0; fi < school.length; fi++) {
-                const neighbor = school[fi];
-                if(f == fi){
-                    continue;
-                }
-                if(nearestFish == null){
-                    nearestFish = neighbor;
-                }
-                const neighborDist = Math.sqrt(Math.pow((neighbor.x - curFish.x),2) + Math.pow((neighbor.y - curFish.y),2));
-                const nearestDist = Math.sqrt(Math.pow((nearestFish.x - curFish.x),2)+ Math.pow((nearestFish.y - curFish.y), 2));
-                if ( neighborDist < nearestDist){
-                    nearestFish = neighbor;
+                const distToFish = Math.sqrt(Math.pow((school[fi].x - curFish.x),2) + Math.pow((school[fi].y - curFish.y),2));
+                if ( distToFish <= curFish.perceptionRadius){
+                    avgX += Math.cos(school[fi].heading);
+                    totalX += school[fi].x;
+                    avgY += Math.sin(school[fi].heading);
+                    totalY += school[fi].y;
+                    nearbyFish ++;
                 }
             }
-            curFish.neighbor = nearestFish;
+            if(nearbyFish > 0){
+                avgX = avgX / nearbyFish;
+                totalX = totalX / nearbyFish;
+                avgY = avgY / nearbyFish;
+                totalY = totalY / nearbyFish;
+                let centerHeadingX = totalX - curFish.x;
+                let centerHeadingY = totalY - curFish.y;
+                const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2))
+                if(distToCenter > 0){
+                    centerHeadingX = centerHeadingX / distToCenter;
+                    centerHeadingY = centerHeadingY / distToCenter;
+                    curFish.targetHeading = Math.atan2(avgY * curFish.alignmentWeight + 
+                        centerHeadingY * curFish.cohesionWeight,avgX * curFish.alignmentWeight + centerHeadingX * curFish.cohesionWeight);
+                }
+                else{
+                    curFish.targetHeading = Math.atan2(avgY,avgX); 
+                }
+            }
         }
         school.forEach((fish : Fish) => {
             moveFish(fish,context);
