@@ -14,6 +14,7 @@ class Fish{
     color = '#ff0000';
     targetHeading = this.heading;
     turnTimer = 120;
+    neighbor: Fish | null = null;
 
     public draw(context : CanvasRenderingContext2D) {
         context.save();
@@ -32,7 +33,10 @@ class Fish{
         if (this.turnTimer <= 0) {
             this.targetHeading = Math.random() * Math.PI * 2;
             this.turnTimer = (Math.random() * 120) + 60;
-        } 
+        }
+        if (this.neighbor != null) {
+            this.targetHeading = this.neighbor.heading;
+        }
         let difference = this.targetHeading - this.heading;
         difference = ((difference + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
         this.heading += Math.max(-this.turnRate, Math.min(this.turnRate, difference));
@@ -65,7 +69,7 @@ function App(){
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const ani = useRef<number>(0);
      
-    function resizeCanvas(context : CanvasRenderingContext2D, school : Fish[], canvasRef : HTMLCanvasElement){
+    function resizeCanvas(school : Fish[], canvasRef : HTMLCanvasElement){
         canvasRef.width = window.innerWidth;
         canvasRef.height = window.innerHeight;
         school.forEach((fish : Fish) => {
@@ -91,7 +95,26 @@ function App(){
 
     function animate(school : Fish[], context : CanvasRenderingContext2D){
         context.clearRect(0,0,context.canvas.width,context.canvas.height);
-        school.forEach((fish: Fish) => {
+        for (let f = 0; f < school.length; f++) {
+            const curFish = school[f];
+            let nearestFish: Fish | null = null;
+            for (let fi = 0; fi < school.length; fi++) {
+                const neighbor = school[fi];
+                if(f == fi){
+                    continue;
+                }
+                if(nearestFish == null){
+                    nearestFish = neighbor;
+                }
+                const neighborDist = Math.sqrt(Math.pow((neighbor.x - curFish.x),2) + Math.pow((neighbor.y - curFish.y),2));
+                const nearestDist = Math.sqrt(Math.pow((nearestFish.x - curFish.x),2)+ Math.pow((nearestFish.y - curFish.y), 2));
+                if ( neighborDist < nearestDist){
+                    nearestFish = neighbor;
+                }
+            }
+            curFish.neighbor = nearestFish;
+        }
+        school.forEach((fish : Fish) => {
             moveFish(fish,context);
         });
         ani.current = requestAnimationFrame(() => animate(school,context));
@@ -112,7 +135,7 @@ function App(){
         }        
         const context = canvasContext;
         function handleResize(){
-            resizeCanvas(context, School, ref);
+            resizeCanvas(School, ref);
         }
         window.addEventListener('resize', handleResize);
         handleResize();
