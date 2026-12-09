@@ -11,6 +11,7 @@ class Fish{
     phase = 0;
     heading = Math.atan2(this.vy, this.vx);
     turnRate = 0.01;
+    maxTurnRate = 0.08;
     color = '#ff0000';
     targetHeading = this.heading;
     turnTimer = 120;
@@ -108,14 +109,21 @@ function App(){
             let sepFish = 0;
             let centerHeadingY = 0;
             let centerHeadingX = 0;
+            let nearestFishDist = Infinity;
             for (let fi = 0; fi < school.length; fi++) {
                 const distToFish = Math.sqrt(Math.pow((school[fi].x - curFish.x),2) + Math.pow((school[fi].y - curFish.y),2));
+                // separation
+                if(distToFish > 0 && distToFish < nearestFishDist){
+                    nearestFishDist = distToFish;
+                }
+                // separation
                 if(distToFish <= curFish.separationRadius && distToFish > 0){
                     let weight = (curFish.separationRadius - distToFish) / curFish.separationRadius;
                     sepX +=  ((curFish.x - school[fi].x) / distToFish) * weight;
                     sepY += ((curFish.y - school[fi].y) / distToFish) * weight;
                     sepFish ++;
                 }
+                // cohesion + alignment
                 if ( distToFish <= curFish.perceptionRadius){
                     avgX += Math.cos(school[fi].heading);
                     totalX += school[fi].x;
@@ -124,12 +132,19 @@ function App(){
                     nearbyFish ++;
                 }
             }
-            
+            // separation
+            if(nearestFishDist == Infinity){
+                curFish.turnRate = 0.01;
+            }
+            else{
+                curFish.turnRate = Math.max(0.01 + (1 - nearestFishDist/ curFish.separationRadius) * 0.07, 0.01);
+            }
             let sepVec = Math.sqrt(Math.pow(sepX,2) + Math.pow(sepY,2));
             if(sepVec > 0){
                 sepX = (sepX / sepVec) * curFish.separationWeight;
                 sepY = (sepY / sepVec) * curFish.separationWeight;
             }
+            // cohesion + alignment
             if(nearbyFish > 0){
                 avgX = (avgX / nearbyFish) * curFish.alignmentWeight;
                 totalX = totalX / nearbyFish;

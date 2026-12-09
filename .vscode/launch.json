@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Start Fish Simulation",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "& \"C:\\Program Files\\Git\\bin\\bash.exe\" -c \"npm run dev\"",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Debug Fish Simulation",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "Start Vite"
+    }
+  ]
+}
