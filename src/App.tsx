@@ -20,6 +20,7 @@ class Fish{
     cohesionWeight = 0.2;
     separationRadius = 35;
     separationWeight = 1.5;
+    connections = 0;
 
     public draw(context : CanvasRenderingContext2D) {
         context.save();
@@ -98,6 +99,16 @@ function App(){
     function animate(school : Fish[], context : CanvasRenderingContext2D){
         context.clearRect(0,0,context.canvas.width,context.canvas.height);
         for (let f = 0; f < school.length; f++) {
+            let curFish = school[f];
+            curFish.connections = 0;
+            for (let fi = 0; fi < school.length; fi++) {
+                const distToFish = Math.sqrt(Math.pow((school[fi].x - curFish.x),2) + Math.pow((school[fi].y - curFish.y),2));
+                if ( distToFish <= curFish.perceptionRadius && distToFish > 0){
+                    curFish.connections ++;
+                }
+            }
+        }
+        for (let f = 0; f < school.length; f++) {
             const curFish = school[f];
             let totalX = 0;
             let totalY = 0;
@@ -110,6 +121,7 @@ function App(){
             let centerHeadingY = 0;
             let centerHeadingX = 0;
             let nearestFishDist = Infinity;
+            let weightSum = 0;
             for (let fi = 0; fi < school.length; fi++) {
                 const distToFish = Math.sqrt(Math.pow((school[fi].x - curFish.x),2) + Math.pow((school[fi].y - curFish.y),2));
                 // separation
@@ -125,11 +137,12 @@ function App(){
                 }
                 // cohesion + alignment
                 if ( distToFish <= curFish.perceptionRadius){
-                    avgX += Math.cos(school[fi].heading);
+                    avgX += Math.cos(school[fi].heading) * (1 + school[fi].connections);
                     totalX += school[fi].x;
-                    avgY += Math.sin(school[fi].heading);
+                    avgY += Math.sin(school[fi].heading) * (1 + school[fi].connections);
                     totalY += school[fi].y;
                     nearbyFish ++;
+                    weightSum = weightSum + (1 + school[fi].connections);
                 }
             }
             // separation
@@ -146,9 +159,9 @@ function App(){
             }
             // cohesion + alignment
             if(nearbyFish > 0){
-                avgX = (avgX / nearbyFish) * curFish.alignmentWeight;
+                avgX = (avgX / weightSum) * curFish.alignmentWeight;
                 totalX = totalX / nearbyFish;
-                avgY = (avgY / nearbyFish) * curFish.alignmentWeight;
+                avgY = (avgY / weightSum) * curFish.alignmentWeight;
                 totalY = totalY / nearbyFish;
                 centerHeadingX = totalX - curFish.x;
                 centerHeadingY = totalY - curFish.y;
