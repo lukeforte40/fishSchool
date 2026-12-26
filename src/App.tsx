@@ -7,6 +7,8 @@ class Fish{
     vx = 5;
     vy = 5;
     speed = 5;
+    minSpeed = 2;
+    baseSpeed = 5;
     size = 15;
     phase = 0;
     heading = Math.atan2(this.vy, this.vx);
@@ -167,10 +169,11 @@ function App(){
                 centerHeadingY = totalY - curFish.y;
 
             }
-            const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2))
+            const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2));
+            const cohesionStrength = curFish.cohesionWeight + (1 - curFish.cohesionWeight) * (1 - distToCenter / curFish.perceptionRadius);
             if(distToCenter > 0){
-                centerHeadingX = (centerHeadingX / distToCenter) * curFish.cohesionWeight;
-                centerHeadingY = (centerHeadingY / distToCenter) * curFish.cohesionWeight;
+                centerHeadingX = (centerHeadingX / distToCenter) * cohesionStrength;
+                centerHeadingY = (centerHeadingY / distToCenter) * cohesionStrength;
             }
             if((avgY + centerHeadingY + sepY) != 0 || (avgX + centerHeadingX + sepX) != 0){
                 curFish.targetHeading = Math.atan2(avgY + centerHeadingY + sepY,avgX + centerHeadingX + sepX);
