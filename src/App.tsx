@@ -38,7 +38,7 @@ class Fish{
         context.restore();
     }
     public move(canvas : HTMLCanvasElement){
-        if (this.turnTimer <= 0) {
+        if (this.turnTimer <= 0 && this.connections < 1) {
             this.targetHeading = Math.random() * Math.PI * 2;
             this.turnTimer = (Math.random() * 120) + 60;
         }
@@ -138,7 +138,7 @@ function App(){
                     sepFish ++;
                 }
                 // cohesion + alignment
-                if ( distToFish <= curFish.perceptionRadius){
+                if ( distToFish <= curFish.perceptionRadius && distToFish > 0){
                     avgX += Math.cos(school[fi].heading) * (1 + school[fi].connections);
                     totalX += school[fi].x;
                     avgY += Math.sin(school[fi].heading) * (1 + school[fi].connections);
@@ -156,8 +156,8 @@ function App(){
             }
             let sepVec = Math.sqrt(Math.pow(sepX,2) + Math.pow(sepY,2));
             if(sepVec > 0){
-                sepX = (sepX / sepVec) * curFish.separationWeight;
-                sepY = (sepY / sepVec) * curFish.separationWeight;
+                sepX = sepX * curFish.separationWeight;
+                sepY = sepY * curFish.separationWeight;
             }
             // cohesion + alignment
             if(nearbyFish > 0){
@@ -171,6 +171,13 @@ function App(){
             }
             const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2));
             const cohesionStrength = curFish.cohesionWeight + (1 - curFish.cohesionWeight) * (1 - distToCenter / curFish.perceptionRadius);
+            if(curFish.connections > 0){
+                // Speed
+                curFish.speed = curFish.minSpeed + (curFish.baseSpeed - curFish.minSpeed) * (distToCenter / curFish.perceptionRadius);
+            }
+            else{
+                curFish.speed = curFish.baseSpeed;
+            }
             if(distToCenter > 0){
                 centerHeadingX = (centerHeadingX / distToCenter) * cohesionStrength;
                 centerHeadingY = (centerHeadingY / distToCenter) * cohesionStrength;
