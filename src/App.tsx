@@ -124,21 +124,25 @@ function App(){
             let centerHeadingX = 0;
             let nearestFishDist = Infinity;
             let weightSum = 0;
+            let breakingAccumulator = 0;
             for (let fi = 0; fi < school.length; fi++) {
                 const distToFish = Math.sqrt(Math.pow((school[fi].x - curFish.x),2) + Math.pow((school[fi].y - curFish.y),2));
                 // separation
                 if(distToFish > 0 && distToFish < nearestFishDist){
                     nearestFishDist = distToFish;
                 }
-                // separation
+                // separation + speed
                 if(distToFish <= curFish.separationRadius && distToFish > 0){
                     let weight = (curFish.separationRadius - distToFish) / curFish.separationRadius;
                     sepX +=  ((curFish.x - school[fi].x) / distToFish) * weight;
                     sepY += ((curFish.y - school[fi].y) / distToFish) * weight;
                     sepFish ++;
+                    let forwardDot = (-((curFish.x - school[fi].x)/ distToFish) * Math.cos(curFish.heading)) + 
+                    (-((curFish.y - school[fi].y) / distToFish) * Math.sin(curFish.heading));
+                    breakingAccumulator =  Math.max(breakingAccumulator, forwardDot * weight);
                 }
                 // cohesion + alignment
-                if ( distToFish <= curFish.perceptionRadius && distToFish > 0){
+                if(distToFish <= curFish.perceptionRadius && distToFish > 0){
                     avgX += Math.cos(school[fi].heading) * (1 + school[fi].connections);
                     totalX += school[fi].x;
                     avgY += Math.sin(school[fi].heading) * (1 + school[fi].connections);
@@ -161,26 +165,30 @@ function App(){
             }
             // cohesion + alignment
             if(nearbyFish > 0){
-                avgX = (avgX / weightSum) * curFish.alignmentWeight;
+                avgX =(avgX / weightSum);
+                avgY = avgY / weightSum;
+                let magnitude = Math.sqrt(Math.pow(avgX,2) + Math.pow(avgY,2))
+                if(magnitude > 0){
+                    avgX = avgX / magnitude;
+                }
+                avgX = avgX * curFish.alignmentWeight;
                 totalX = totalX / nearbyFish;
-                avgY = (avgY / weightSum) * curFish.alignmentWeight;
+                if(magnitude > 0){
+                    avgY = avgY / magnitude;
+                }
+                avgY = avgY * curFish.alignmentWeight;
                 totalY = totalY / nearbyFish;
                 centerHeadingX = totalX - curFish.x;
                 centerHeadingY = totalY - curFish.y;
 
             }
             const distToCenter = Math.sqrt(Math.pow(centerHeadingX, 2) + Math.pow(centerHeadingY, 2));
-            const cohesionStrength = curFish.cohesionWeight + (1 - curFish.cohesionWeight) * (1 - distToCenter / curFish.perceptionRadius);
-            if(curFish.connections > 0){
-                // Speed
-                curFish.speed = curFish.minSpeed + (curFish.baseSpeed - curFish.minSpeed) * (distToCenter / curFish.perceptionRadius);
-            }
-            else{
-                curFish.speed = curFish.baseSpeed;
-            }
+            breakingAccumulator = Math.min(breakingAccumulator, 0.85);
+            curFish.speed = curFish.baseSpeed * (1 - breakingAccumulator);
+
             if(distToCenter > 0){
-                centerHeadingX = (centerHeadingX / distToCenter) * cohesionStrength;
-                centerHeadingY = (centerHeadingY / distToCenter) * cohesionStrength;
+                centerHeadingX = (centerHeadingX / distToCenter) * curFish.cohesionWeight * (distToCenter / curFish.perceptionRadius);
+                centerHeadingY = (centerHeadingY / distToCenter) * curFish.cohesionWeight * (distToCenter / curFish.perceptionRadius);
             }
             if((avgY + centerHeadingY + sepY) != 0 || (avgX + centerHeadingX + sepX) != 0){
                 curFish.targetHeading = Math.atan2(avgY + centerHeadingY + sepY,avgX + centerHeadingX + sepX);
